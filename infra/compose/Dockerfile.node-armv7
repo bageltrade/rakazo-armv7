@@ -1,0 +1,44 @@
+# Builds a Node.js 24 base image for linux/arm/v7 from source.
+#
+# Why: official `node` images and nodejs.org/unofficial-builds stopped shipping
+# 32-bit ARM (arm32v7 / armv7l) binaries before Node 24, so the main Dockerfile
+# cannot resolve its pinned base for arm/v7. Debian still ships armhf userland,
+# so we compile Node on arm32v7/debian and install it to /usr/local, matching
+# the layout of the official images the main Dockerfile expects.
+#
+# Build (see infra/compose/build-armv7.sh for the full pipeline):
+#   docker buildx build --platform linux/arm/v7 \
+#     --target full  -t rakazo/node:24.24.0-armv7 \
+#     -f infra/compose/Dockerfile.node-armv7 .
+#   docker buildx build --platform linux/arm/v7 \
+#     --target slim -t rakazo/node:24.24.0-armv7-slim \
+#     -f infra/compose/Dockerfile.node-armv7 .
+#
+# Native build on real armv7 hardware takes roughly 1-2 hours; under qemu
+# emulation expect several. --with-intl=full-icu matches the official images
+# (the web app's lingui locales need full Intl).
+
+ARG NODE_VERSION=24.24.0
+
+FROM arm32v7/debian:bookworm-slim AS build
+ARG NODE_VERSION
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      curl xz-utils ca-certificates python3 make g++ pkg-config \
+      libssl-dev \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+RUN curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}.tar.xz" -o node.tar.xz \
+  && tar -xJf node.tar.xz && rm node.tar.xz
+WORKDIR /build/node-v${NODE_VERSION}
+RUN ./configure --dest-cpu=arm --dest-os=linux \
+      --with-arm-float-abi=hard --with-arm-fpu=neon \
+      --with-intl=full-icu --prefix=/usr/local \
+  && make -j"$(nproc)" \
+  && make install-strip
+RUN node -v && npm -v && node -e "new Intl.NumberFormat('ja-JP').format(12345)"
+
+FROM build AS full
+
+FROM arm32v7/debian:bookworm-slim AS slim
+COPY --from=build /usr/local /usr/local
+RUN node -v && npm -v

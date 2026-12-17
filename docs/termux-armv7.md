@@ -60,12 +60,32 @@ machine (`pnpm install && pnpm --filter @rakazo/web build`) and copy
 ## How this differs from upstream (the 1%)
 
 1. `pnpm-workspace.yaml`: `supportedArchitectures.cpu` includes `arm` so pnpm
-   fetches 32-bit ARM prebuilds (Docker `linux/arm/v7` builds now work too:
-   `docker buildx build --platform linux/arm/v7 -f infra/compose/Dockerfile .`).
-2. `scripts/termux/` — installer, service runner, web-build helper.
-3. This document.
+   fetches 32-bit ARM prebuilds (Docker `linux/arm/v7` builds now work too).
+2. `infra/compose/Dockerfile`: base images moved to `ARG NODE_IMAGE` /
+   `ARG NODE_SLIM_IMAGE` (defaults unchanged, digests still pinned) so an
+   arm/v7 build can substitute a locally built base.
+3. `infra/compose/Dockerfile.node-armv7` + `infra/compose/build-armv7.sh`:
+   build the app image for `linux/arm/v7` (`bash infra/compose/build-armv7.sh`).
+4. `scripts/termux/` — installer, service runner, web-build helper.
+5. This document.
 
 No application code was changed.
+
+### Docker `linux/arm/v7` — why the extra base builder
+
+Binary-level checks of the pinned bases (`node:24.24.0-bookworm[|-slim]` digests)
+show their image indexes cover **amd64, arm64/v8, ppc64le only** — official
+docker-node dropped `linux/arm/v7`, and neither nodejs.org nor
+unofficial-builds.nodejs.org publishes a Node 24 **armv7l** binary at all.
+`Dockerfile.node-armv7` therefore compiles Node 24 from source on
+`arm32v7/debian:bookworm-slim` (with `--with-intl=full-icu` to match the
+official images' Intl data, which the web app's locales need), and
+`build-armv7.sh` feeds the result into the unmodified main pipeline via the
+build-args. Everything downstream (pnpm arm prebuilds, esbuild `linux-arm`,
+sharp `@img/sharp-linux-arm` + libvips, koffi `koffi-linux-arm`, Prisma WASM)
+resolves normally on glibc armhf. Prisma's engine download is fail-silent on
+platforms without native engines (`failSilent: true`), so `pnpm install`
+completes; migrations use the WASM schema engine.
 
 ## Evidence behind this matrix
 
