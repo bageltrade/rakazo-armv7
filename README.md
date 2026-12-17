@@ -1,5 +1,10 @@
 # Rakazo
 
+> **Fork note:** this is an unofficial fork of [elie222/rakazo](https://github.com/elie222/rakazo)
+> (Apache-2.0) that adds **native Termux support, including 32-bit ARMv7**.
+> See [docs/termux-armv7.md](./docs/termux-armv7.md) for the support matrix and
+> `bash scripts/termux/install.sh` to run the whole stack on a phone.
+
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
 [![GitHub stars](https://img.shields.io/github/stars/elie222/rakazo?labelColor=black&style=for-the-badge&color=2563EB)](https://github.com/elie222/rakazo/stargazers)

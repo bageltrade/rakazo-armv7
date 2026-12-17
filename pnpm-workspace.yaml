@@ -26,6 +26,7 @@ supportedArchitectures:
     - current
     - x64
     - arm64
+    - arm
 
 overrides:
   set-cookie-parser@>=2 <2.7.3: 2.7.3
