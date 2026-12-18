@@ -65,6 +65,9 @@ cat ~/rakazo-armv7/.termux-logs/api.log      # API log (worker.log, web.log too)
 
 ## Troubleshooting
 
+- **`corepack: command not found`** (Node 25+ doesn't bundle it) →
+  `pkg install -y corepack || npm i -g corepack`, then re-run
+  `bash scripts/termux/install.sh`. (Current install.sh bootstraps this itself.)
 - **"Node.js >= 24.24.0 is required"** → `pkg upgrade nodejs` and re-run
   `bash scripts/termux/install.sh`.
 - **Build dies midway (OOM)** on 1–2 GB RAM devices → close other apps, keep the

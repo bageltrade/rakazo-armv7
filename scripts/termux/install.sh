@@ -52,10 +52,21 @@ if [ "$(printf '%s\n' "24.24.0" "$NODE_VERSION" | sort -V | head -1)" != "24.24.
 fi
 
 # --- 3. pnpm (corepack, pinned by packageManager) -----------------------------
+# Node 25+/Termux nodejs no longer bundles corepack, so bootstrap it if missing.
 
 log "Activating pnpm via corepack"
-corepack enable
-corepack prepare "$(node -p "require('./package.json').packageManager")" --activate
+PINNED_PM="$(node -p "require('./package.json').packageManager")"
+if ! command -v corepack >/dev/null 2>&1; then
+  log "corepack not found (Node $NODE_VERSION does not bundle it); bootstrapping"
+  pkg install -y corepack 2>/dev/null || npm install -g corepack
+fi
+if command -v corepack >/dev/null 2>&1; then
+  corepack enable
+  corepack prepare "$PINNED_PM" --activate
+else
+  log "corepack unavailable; installing pinned pnpm directly ($PINNED_PM)"
+  npm install -g "$PINNED_PM"
+fi
 pnpm --version
 
 # --- 4. Install workspace dependencies ---------------------------------------
