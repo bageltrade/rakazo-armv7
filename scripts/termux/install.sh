@@ -54,18 +54,23 @@ fi
 # --- 3. pnpm (corepack, pinned by packageManager) -----------------------------
 # Node 25+/Termux nodejs no longer bundles corepack, so bootstrap it if missing.
 
-log "Activating pnpm via corepack"
 PINNED_PM="$(node -p "require('./package.json').packageManager")"
+log "Activating pnpm (pinned: $PINNED_PM)"
 if ! command -v corepack >/dev/null 2>&1; then
   log "corepack not found (Node $NODE_VERSION does not bundle it); bootstrapping"
   pkg install -y corepack 2>/dev/null || npm install -g corepack
 fi
-if command -v corepack >/dev/null 2>&1; then
-  corepack enable
-  corepack prepare "$PINNED_PM" --activate
+if command -v corepack >/dev/null 2>&1 \
+   && corepack enable 2>/dev/null \
+   && corepack prepare "$PINNED_PM" --activate; then
+  log "pnpm activated via corepack"
 else
-  log "corepack unavailable; installing pinned pnpm directly ($PINNED_PM)"
-  npm install -g "$PINNED_PM"
+  # pnpm 12 ships only 64-bit executables (@pnpm/exe.*): no android-arm or
+  # linux-arm build exists, so corepack cannot provision it on 32-bit devices.
+  # Fall back to the pure-JS pnpm 10, which reads the same lockfileVersion 9.0
+  # this repo uses (--frozen-lockfile stays exact).
+  log "corepack cannot provide $PINNED_PM on $(uname -m); installing pure-JS pnpm 10"
+  npm install -g pnpm@10
 fi
 pnpm --version
 
