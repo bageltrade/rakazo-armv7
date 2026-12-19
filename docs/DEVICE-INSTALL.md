@@ -65,9 +65,14 @@ cat ~/rakazo-armv7/.termux-logs/api.log      # API log (worker.log, web.log too)
 
 ## Troubleshooting
 
+- **`EEXIST … /bin/pnpx`** (npm won't overwrite corepack's shims) →
+  `npm i -g pnpm@10 --force`. (Current install.sh does this itself.)
+- **`File has unexpected size … Mirror sync in progress?`** → a Termux mirror was
+  mid-sync; the installer now retries and continues regardless. If it keeps
+  happening: `termux-change-repo` and pick a different mirror.
 - **`Could not download the pnpm … binary … android-arm`** → pnpm 12 publishes
   only 64-bit executables; the installer now falls back to pure-JS `pnpm@10`
-  automatically (same lockfile). Manual fix: `npm i -g pnpm@10`, re-run install.
+  automatically (same lockfile). Manual fix: `npm i -g pnpm@10 --force`, re-run install.
 - **`corepack: command not found`** (Node 25+ doesn't bundle it) →
   `pkg install -y corepack || npm i -g corepack`, then re-run
   `bash scripts/termux/install.sh`. (Current install.sh bootstraps this itself.)

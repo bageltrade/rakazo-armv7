@@ -39,7 +39,9 @@ log "Architecture: $ARCH (npm cpu '$NDK_ABI')"
 # postgresql: the database (Termux ships current Postgres; stack targets 18).
 
 log "Installing Termux packages (pkg)"
-pkg update -y
+# A flaky/mid-sync mirror must never abort the install: retry once, then
+# continue with whatever package lists we already have.
+pkg update -y || { log "pkg update failed (mirror sync?); retrying once"; pkg update -y || log "pkg update still failing; continuing with cached lists"; }
 pkg install -y \
   nodejs postgresql python clang make cmake pkg-config \
   libvips openssl git which procps \
@@ -70,7 +72,8 @@ else
   # Fall back to the pure-JS pnpm 10, which reads the same lockfileVersion 9.0
   # this repo uses (--frozen-lockfile stays exact).
   log "corepack cannot provide $PINNED_PM on $(uname -m); installing pure-JS pnpm 10"
-  npm install -g pnpm@10
+  # --force: evict corepack's pnpm/pnpx shims from $PREFIX/bin if present.
+  npm install -g pnpm@10 --force
 fi
 pnpm --version
 
