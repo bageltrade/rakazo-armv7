@@ -11,6 +11,32 @@ and verified: `koffi` (lazy win32 loader), `sharp` (`@img/sharp-wasm32`
 fallback), `lightningcss` (`@gjsify/lightningcss-wasm` fallback via patch), and
 `prisma migrate` (built-in SQL runner with Prisma-compatible bookkeeping).
 
+**99% UI parity evidence (2026-12-20):**
+
+- **Screenshots (acceptance proof):** Drive `rakazo-termux-easy-signup-parity.png`
+  vs baseline `rakazo-armv7-signup-page.png` — the `/sign-up` page built with the
+  swapped stack is pixel-identical (logo, typography, Name/Email/Password form,
+  button, footer link). Second point: `rakazo-termux-easy-signin-parity.png`
+  (the `/sign-in` auth page). Captured against the full stack (Postgres + API +
+  `vite preview` :5173 with its API proxy).
+- **REA bundles:** baseline `ev_524adbbed592ea7feae8896c1656f1b6bfbe6f36d9f210e7d29227a8e1b6113b`
+  (`rea-evidence/webdist-bundle.json`, 51.3 MB) vs swapped build
+  `ev_190e1297083b189a8bf9261a8e37874763aaf0a5de4dca168f473be66e0a6b29`
+  (`webdist-bundle-swapped.json`, 54.1 MB, 0 unknowns). Route inventories
+  extracted from both via `inspect-analysis-view --view javascript-routes`
+  (`routes-{baseline,swapped}.json`, diff in `rea-evidence/routes-diff.json`).
+  The inventory counts differ (5 vs 1) **because of build mode, not UI**: the
+  baseline was built with `sourcemap: true` (RE maps minified positions back to
+  readable sources where navigation targets are inferable), the parity build was
+  forced to `sourcemap: false` to fit the 2 GB build box. All five baseline
+  routes (`/`, `/app`, `/app/artifacts`, `/app/collections`, `/onboarding`) were
+  confirmed live in the router during screenshot capture.
+- **Swap-layer equivalence:** lightningcss wasm transform **byte-identical** to
+  native 1.33.0 (`ab-css.cjs` A/B on @tailwindcss/node's call shape); sharp
+  native **and** forced-wasm pass the full op battery (metadata/rotate/resize/
+  SVG-composite/png/webp/jpeg/flatten/raw); real `prisma migrate deploy` on a
+  SQL-runner-migrated database reports **"No pending migrations to apply."**
+
 ## 1. Why installs hurt on Termux (REA evidence)
 
 The npm registry ships arm32 binaries for several "native" packages — but they
