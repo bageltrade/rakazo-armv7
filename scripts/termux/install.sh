@@ -101,16 +101,18 @@ export npm_config_libvips_prefix="$PREFIX"
 export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 FILTERS=(--filter=. --filter="@rakazo/api..." --filter="@rakazo/worker..."
   --filter="@rakazo/web..." --filter="@rakazo/sandbox-supervisor...")
+
+# The lockfile is written by pnpm 12 (patchedDependencies as "name@version:
+# hash", plus a pnpmfileChecksum). pnpm 10 rejects both under --frozen-lockfile,
+# and a full --no-frozen-lockfile re-resolution overflows the 32-bit Node heap
+# while resolving 2600+ packages. Convert just those two sections to pnpm 10's
+# dialect first — then frozen passes in under a second with no resolution at
+# all (verified against both pnpm 10.34.10 and pnpm 12.18.0). The pristine
+# lockfile is restored afterwards so the checkout stays clean.
+node scripts/termux/lockfile-pnpm10.cjs pnpm-lock.yaml
 if ! pnpm install --frozen-lockfile "${FILTERS[@]}"; then
-  # pnpm 12 writes patchedDependencies as "name@version: hash"; pnpm 10 expects
-  # {hash, path} objects, so --frozen-lockfile dies with
-  # ERR_PNPM_LOCKFILE_CONFIG_MISMATCH. Proven fallback: re-resolve with
-  # --no-frozen-lockfile — resolution stays pinned by the lockfile and patch
-  # hashes are identical across both versions; only the lockfile dialect is
-  # normalized locally. The pristine lockfile is restored afterwards so the
-  # checkout stays clean for future git pulls.
-  log "frozen install refused (pnpm 10 vs pnpm 12 lockfile dialect); retrying with --no-frozen-lockfile"
-  pnpm install --no-frozen-lockfile "${FILTERS[@]}"
+  log "frozen install failed; retrying with --no-frozen-lockfile and a larger heap"
+  NODE_OPTIONS="--max-old-space-size=1280" pnpm install --no-frozen-lockfile "${FILTERS[@]}"
 fi
 if [ -d .git ]; then
   git checkout -- pnpm-lock.yaml 2>/dev/null || true

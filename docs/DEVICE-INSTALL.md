@@ -76,13 +76,16 @@ cat ~/rakazo-armv7/.termux-logs/api.log      # API log (worker.log, web.log too)
 - **`File has unexpected size … Mirror sync in progress?`** → a Termux mirror was
   mid-sync; the installer now retries and continues regardless. If it keeps
   happening: `termux-change-repo` and pick a different mirror.
-- **`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH … patchedDependencies`** → the lockfile is
-  written by pnpm 12 (`name@version: hash` entries); pnpm 10 — the only pnpm with
-  a 32-bit build — wants `{hash, path}` entries and refuses `--frozen-lockfile`.
-  The installer now falls back to `--no-frozen-lockfile` automatically (versions
-  stay pinned; only the lockfile format is normalized locally, then the pristine
-  file is restored). If you still see it: `git pull` and re-run
-  `bash scripts/termux/install.sh`.
+- **`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH … patchedDependencies`** or
+  **`JavaScript heap out of memory` during `pnpm install`** → the lockfile is
+  written by pnpm 12 (`name@version: hash` entries + a `pnpmfileChecksum`);
+  pnpm 10 — the only pnpm with a 32-bit build — rejects both under
+  `--frozen-lockfile`, and re-resolving 2600+ packages with
+  `--no-frozen-lockfile` overflows the 32-bit Node heap (~704 MB cap). The
+  installer now converts those two lockfile sections to pnpm 10's format first
+  (`scripts/termux/lockfile-pnpm10.cjs`), so the frozen install passes in under a
+  second without resolving anything, then restores the pristine lockfile. If you
+  still see either error: `git pull` and re-run `bash scripts/termux/install.sh`.
 - **`Could not download the pnpm … binary … android-arm`** → pnpm 12 publishes
   only 64-bit executables; the installer now falls back to pure-JS `pnpm@10`
   automatically (same lockfile). Manual fix: `npm i -g pnpm@10 --force`, re-run install.
