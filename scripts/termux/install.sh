@@ -64,7 +64,11 @@ if ! command -v corepack >/dev/null 2>&1; then
 fi
 if command -v corepack >/dev/null 2>&1 \
    && corepack enable 2>/dev/null \
-   && corepack prepare "$PINNED_PM" --activate; then
+   && corepack prepare "$PINNED_PM" --activate \
+   && pnpm --version >/dev/null 2>&1; then
+  # corepack prepare --activate exits 0 even when the platform binary does not
+  # exist (the failure only surfaces on first `pnpm` run), so the smoke test
+  # above is what actually decides whether corepack gave us a working pnpm.
   log "pnpm activated via corepack"
 else
   # pnpm 12 ships only 64-bit executables (@pnpm/exe.*): no android-arm or
