@@ -34,18 +34,17 @@ esac
 log "Architecture: $ARCH (npm cpu '$NDK_ABI')"
 
 # --- 2. System packages -------------------------------------------------------
-# clang/make/python: node-gyp source builds (sharp + koffi on Android/bionic).
-# libvips: sharp builds against it (no android-arm prebuilds exist upstream).
 # postgresql: the database (Termux ships current Postgres; stack targets 18).
+# No compiler toolchain and no libvips are needed: koffi is Windows-only and
+# lazily loaded, and sharp falls back to its official @img/sharp-wasm32 build
+# (bionic cannot load the glibc armhf prebuilds).
 
 log "Installing Termux packages (pkg)"
 # A flaky/mid-sync mirror must never abort the install: retry once, then
 # continue with whatever package lists we already have.
 pkg update -y || { log "pkg update failed (mirror sync?); retrying once"; pkg update -y || log "pkg update still failing; continuing with cached lists"; }
 pkg install -y \
-  nodejs postgresql python clang make cmake pkg-config \
-  libvips openssl git which procps \
-  binutils findutils
+  nodejs postgresql openssl git which procps findutils
 
 NODE_VERSION="$(node -v | sed 's/^v//')"
 log "Node.js $NODE_VERSION"
@@ -97,8 +96,6 @@ pnpm --version
 # (sharp, koffi) which step 5 handles.
 
 log "Installing workspace dependencies"
-export npm_config_libvips_prefix="$PREFIX"
-export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 FILTERS=(--filter=. --filter="@rakazo/api..." --filter="@rakazo/worker..."
   --filter="@rakazo/web..." --filter="@rakazo/sandbox-supervisor...")
 
@@ -118,15 +115,9 @@ if [ -d .git ]; then
   git checkout -- pnpm-lock.yaml 2>/dev/null || true
 fi
 
-# --- 5. Native source builds for Android (bionic) -----------------------------
-# sharp: no @img/*-android packages exist; build the binding against Termux
-# libvips. (koffi no longer needs building: it is an optionalDependency used
-# only for Windows Job APIs and is loaded lazily — never on non-win32.)
-
-log "Building native modules from source (sharp)"
-pnpm rebuild sharp --build-from-source || {
-  printf 'WARN: native rebuild reported errors. If sharp fails, check `pkg-config --modversion vips`.\n' >&2
-}
+# --- 5. Native modules --------------------------------------------------------
+# Nothing to build: koffi is Windows-only (optional, lazy-loaded) and sharp
+# resolves @img/sharp-wasm32 at runtime when the glibc prebuild cannot load.
 
 # --- 6. Prisma client + database ---------------------------------------------
 

@@ -28,8 +28,9 @@ Full dump: `rakazo-inventory.txt` (session workspace).
 
 | Package | Where | Verdict | Plan |
 |---|---|---|---|
-| `sharp@0.35.6` | apps/api, packages/adapters, packages/ui-tokens | hostile (source build) | **swap** → pure-JS shim (`jimp` + `jpeg-js`/`pngjs`) with the same call-signature used by the 4 call sites; keep output format/dimensions |
-| `koffi@3.3.7` | packages/adapters (2 files: `desktop-process-tree.ts`, `desktop-sandbox-win32-path.ts`) | hostile (build dies on bionic) | **swap** → lazy-optional import with pure-JS fallbacks (`/proc` + `ps` for process tree; win32 path logic stays Windows-only) — zero web-UI impact (desktop provider) |
+| `sharp@0.35.6` | apps/api, packages/adapters, packages/ui-tokens | hostile (glibc prebuild, source-build pain) | **swapped** → official `@img/sharp-wasm32@0.35.6` fallback (verified: metadata/rotate/resize/SVG-composite/png/webp/jpeg/raw all pass through the wasm binding). sharp's loader chain hits it automatically once `@img/sharp-linux-arm` fails to dlopen on bionic. No toolchain, no libvips needed |
+| `koffi@3.3.7` | packages/adapters (2 files: `desktop-process-tree.ts`, `desktop-sandbox-win32-path.ts`) | hostile (build dies on bionic) | **swapped** → lazy `createRequire` inside win32-only paths + `optionalDependencies` (merged). Windows/desktop behavior unchanged |
+| `lightningcss@1.33.0` | transitive: `@tailwindcss/node` (eager `require`), `vite@8` (lazy) | **hostile, open** — no `*-android-arm-eabi` and no wasm package on npm; `@tailwindcss/node` hard-requires it at load | plan: cross-compile the napi addon for android-arm-eabi in CI and ship it, or patch `@tailwindcss/node` with a postcss-based fallback used only when the native binding cannot load |
 | `prisma@7.10.1` + `@prisma/client` (generator `prisma-client`, WASM) | packages/db | mostly easy (TS client + WASM compiler, no query-engine binary) | **keep client**; swap `prisma migrate` → run `prisma/migrations/*.sql` directly via `psql` (migrations are plain SQL) so the schema-engine binary is never needed |
 | `@prisma/adapter-pg` | packages/db | pure JS | keep |
 | `esbuild`, `tsx`, `@lingui/*`, `hono`, `zod`, `libopus-wasm`, `pg`… | various | easy (pure JS / arm32 prebuilt / wasm) | keep |
@@ -44,6 +45,12 @@ Full dump: `rakazo-inventory.txt` (session workspace).
 | `turbo@2.11.14` | no arm32 binary | do not install on Termux (install scope excludes root devDeps) |
 | `@biomejs/biome@2.6.6` | no arm32 binary | same — lint/format only |
 | `vitest`, `typescript`, `tsrs`, `cross-env` | pure JS | harmless |
+
+The Termux toolchain (`clang make cmake pkg-config libvips python binutils`) has
+been removed from `scripts/termux/install.sh` — it existed only for the
+sharp/koffi source builds. Also verified easy on the device: esbuild
+(postinstall 11 s), `@rolldown/binding-android-arm-eabi`,
+`@tailwindcss/oxide-android-arm-eabi`.
 
 **C. Out of web scope entirely (do not install on the phone):**
 apps/mobile (expo/react-native ×50), apps/desktop (electron, koffi, electron-builder),

@@ -84,6 +84,7 @@
     "quickjs-wasi": "3.6.2",
     "railway": "3.16.0",
     "sendblue": "3.21.2",
+    "@img/sharp-wasm32": "0.35.6",
     "sharp": "0.35.6",
     "smol-toml": "1.9.1",
     "typebox": "1.4.9",
