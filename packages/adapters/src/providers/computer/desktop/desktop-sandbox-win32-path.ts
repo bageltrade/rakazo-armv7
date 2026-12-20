@@ -8,11 +8,20 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import { createRequire } from "node:module";
 import type { LibraryHandle } from "koffi";
-import koffi from "koffi";
+import type koffiDefault from "koffi";
 import { WorkspacePathError } from "../../../computers/screens/computer-support.js";
 
 type KoffiFunction = ReturnType<LibraryHandle["func"]>;
+
+// koffi is a native FFI addon used only for real Win32 NT APIs (see nt()). It
+// is loaded lazily and kept as an optionalDependency: hosts without a loadable
+// prebuild (32-bit Termux/Android runs bionic, not glibc) must never touch it.
+const nodeRequire = createRequire(import.meta.url);
+function koffi(): typeof koffiDefault {
+  return nodeRequire("koffi") as typeof koffiDefault;
+}
 
 const closeFd = promisify(closeCb);
 const fchmodFd = promisify(fchmodCb);
@@ -76,17 +85,18 @@ export function win32NtRelativeAvailable(): boolean {
 function nt(): NtFns {
   if (cached === null) throw new Error("Win32 NT APIs unavailable");
   if (cached) return cached;
-  const ntdll = koffi.load("ntdll.dll");
-  const kernel32 = koffi.load("kernel32.dll");
+  const k = koffi();
+  const ntdll = k.load("ntdll.dll");
+  const kernel32 = k.load("kernel32.dll");
   // Convert through the running Node/Electron runtime: a separately loaded CRT owns a different fd table.
-  const runtime = koffi.load(null);
+  const runtime = k.load(null);
 
-  koffi.struct("UNICODE_STRING", {
+  k.struct("UNICODE_STRING", {
     Length: "uint16_t",
     MaximumLength: "uint16_t",
     Buffer: "void *",
   });
-  const OBJECT_ATTRIBUTES = koffi.struct("OBJECT_ATTRIBUTES", {
+  const OBJECT_ATTRIBUTES = k.struct("OBJECT_ATTRIBUTES", {
     Length: "uint32_t",
     RootDirectory: "void *",
     ObjectName: "UNICODE_STRING *",
@@ -94,7 +104,7 @@ function nt(): NtFns {
     SecurityDescriptor: "void *",
     SecurityQualityOfService: "void *",
   });
-  koffi.struct("IO_STATUS_BLOCK", {
+  k.struct("IO_STATUS_BLOCK", {
     Status: "intptr_t",
     Information: "uintptr_t",
   });
@@ -118,7 +128,7 @@ function nt(): NtFns {
     GetFinalPathNameByHandleW: kernel32.func(
       "uint32_t __stdcall GetFinalPathNameByHandleW(void *hFile, void *lpszFilePath, uint32_t cchFilePath, uint32_t dwFlags)",
     ),
-    objectAttributesSize: koffi.sizeof(OBJECT_ATTRIBUTES),
+    objectAttributesSize: k.sizeof(OBJECT_ATTRIBUTES),
   };
   return cached;
 }
@@ -300,7 +310,7 @@ export async function renameIntoDirectoryWin32(staged: string, parentFd: number,
   const parent = api.getOsFhandle(parentFd) as number | bigint;
   if (parent === -1 || parent === -1n) escapeWorkspace();
   const leaf = Buffer.from(name, "utf16le");
-  const width = koffi.sizeof("intptr_t");
+  const width = koffi().sizeof("intptr_t");
   const info = Buffer.alloc(2 * width + 4 + leaf.length + width);
   info[0] = 1; // ReplaceIfExists
   if (width === 8) info.writeBigUInt64LE(BigInt(parent), width);

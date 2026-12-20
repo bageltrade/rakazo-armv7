@@ -120,10 +120,11 @@ fi
 
 # --- 5. Native source builds for Android (bionic) -----------------------------
 # sharp: no @img/*-android packages exist; build the binding against Termux
-# libvips. koffi: @koromix/koffi-linux-arm is glibc; build the node addon.
+# libvips. (koffi no longer needs building: it is an optionalDependency used
+# only for Windows Job APIs and is loaded lazily — never on non-win32.)
 
-log "Building native modules from source (sharp, koffi)"
-pnpm rebuild sharp koffi --build-from-source || {
+log "Building native modules from source (sharp)"
+pnpm rebuild sharp --build-from-source || {
   printf 'WARN: native rebuild reported errors. If sharp fails, check `pkg-config --modversion vips`.\n' >&2
 }
 

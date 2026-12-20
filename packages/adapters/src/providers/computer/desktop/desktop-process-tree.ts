@@ -1,6 +1,16 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { spawn } from "node:child_process";
-import koffi from "koffi";
+import { createRequire } from "node:module";
+import type koffiDefault from "koffi";
+
+// koffi is a native FFI addon used only for the Windows Job Object APIs below.
+// It is loaded lazily and kept as an optionalDependency: hosts without a
+// loadable prebuild (32-bit Termux/Android runs bionic, not glibc) must never
+// touch it. The non-Windows branch uses pure Node process APIs.
+const nodeRequire = createRequire(import.meta.url);
+function koffi(): typeof koffiDefault {
+  return nodeRequire("koffi") as typeof koffiDefault;
+}
 
 export interface NativeProcessTree {
   alive(): boolean;
@@ -10,8 +20,9 @@ export interface NativeProcessTree {
 
 let windowsApi: ReturnType<typeof loadWindowsApi> | undefined;
 function loadWindowsApi() {
-  const library = koffi.load("kernel32.dll");
-  const limits = koffi.struct("RakazoJobLimits", {
+  const k = koffi();
+  const library = k.load("kernel32.dll");
+  const limits = k.struct("RakazoJobLimits", {
     PerProcessUserTimeLimit: "int64_t",
     PerJobUserTimeLimit: "int64_t",
     LimitFlags: "uint32_t",
@@ -22,7 +33,7 @@ function loadWindowsApi() {
     PriorityClass: "uint32_t",
     SchedulingClass: "uint32_t",
   });
-  const io = koffi.struct("RakazoJobIoCounters", {
+  const io = k.struct("RakazoJobIoCounters", {
     ReadOperationCount: "uint64_t",
     WriteOperationCount: "uint64_t",
     OtherOperationCount: "uint64_t",
@@ -30,7 +41,7 @@ function loadWindowsApi() {
     WriteTransferCount: "uint64_t",
     OtherTransferCount: "uint64_t",
   });
-  const extended = koffi.struct("RakazoJobExtendedLimits", {
+  const extended = k.struct("RakazoJobExtendedLimits", {
     BasicLimitInformation: limits,
     IoInfo: io,
     ProcessMemoryLimit: "size_t",
@@ -48,9 +59,9 @@ function loadWindowsApi() {
     ),
     terminate: library.func("int __stdcall TerminateJobObject(void *, uint32_t)"),
     close: library.func("int __stdcall CloseHandle(void *)"),
-    size: koffi.sizeof(extended),
+    size: k.sizeof(extended),
     flagsOffset:
-      koffi.offsetof(extended, "BasicLimitInformation") + koffi.offsetof(limits, "LimitFlags"),
+      k.offsetof(extended, "BasicLimitInformation") + k.offsetof(limits, "LimitFlags"),
   };
 }
 

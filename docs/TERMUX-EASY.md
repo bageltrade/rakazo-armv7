@@ -1,0 +1,71 @@
+# Termux-Easy Package Audit — REA-driven
+
+Mission: make the Rakazo **web stack** install and run on 32-bit Termux with zero
+heavy source builds, while the web UI stays **99% identical** to upstream
+(elie222/rakazo). Analysis is evidence-backed via the REA (Reverse Engineer
+Anything) toolchain; evidence records (`ev_…`) live in the local
+`rea-evidence/` store and every claim below cites them.
+
+## 1. Why installs hurt on Termux (REA evidence)
+
+The npm registry ships arm32 binaries for several "native" packages — but they
+are **glibc armhf** (Raspberry Pi) builds. Android/Termux uses **bionic** libc,
+so those prebuilds fail to `dlopen` and the install scripts fall back to
+from-source builds (or die).
+
+| Artifact | Evidence | Finding |
+|---|---|---|
+| `koffi@3.3.7` `linux_armhf/koffi.node` | `ev_0cf7fb4a…` (elf-notes), `ev_85933d3b…` (overview: 8909 procs / 8998 strings), `ev_b3584b7b…` (inventory view) | elf32, machine=ARM, shared object, 1,022,796 B — a **glibc** armhf build; bionic cannot load it → source build → fails on `aligned_alloc` (bionic gates it behind API≥28) |
+| `@img/sharp-linux-arm@0.35.6` `lib/sharp-linux-arm-0.35.6.node` | `ev_1a7604e9…` (elf-notes) | elf32 ARM shared object, 207,864 B — same glibc-armhf story; sharp then builds against system libvips (15–40 min on-device) |
+| `esbuild@0.28.2` | device install log 2026-12-20 | its `linux-arm` Go binary runs on bionic as-is (postinstall 11.3 s) — **easy, keep** |
+| `@rolldown/binding-android-arm-eabi` | device install log | Android-arm-eabi prebuild downloads and loads — **easy, keep** |
+
+## 2. Package classification (workspace inventory, 26 manifests, 273 dep entries)
+
+Full dump: `rakazo-inventory.txt` (session workspace).
+
+**A. Web-serving stack (api + worker + web + shared packages) — must be easy:**
+
+| Package | Where | Verdict | Plan |
+|---|---|---|---|
+| `sharp@0.35.6` | apps/api, packages/adapters, packages/ui-tokens | hostile (source build) | **swap** → pure-JS shim (`jimp` + `jpeg-js`/`pngjs`) with the same call-signature used by the 4 call sites; keep output format/dimensions |
+| `koffi@3.3.7` | packages/adapters (2 files: `desktop-process-tree.ts`, `desktop-sandbox-win32-path.ts`) | hostile (build dies on bionic) | **swap** → lazy-optional import with pure-JS fallbacks (`/proc` + `ps` for process tree; win32 path logic stays Windows-only) — zero web-UI impact (desktop provider) |
+| `prisma@7.10.1` + `@prisma/client` (generator `prisma-client`, WASM) | packages/db | mostly easy (TS client + WASM compiler, no query-engine binary) | **keep client**; swap `prisma migrate` → run `prisma/migrations/*.sql` directly via `psql` (migrations are plain SQL) so the schema-engine binary is never needed |
+| `@prisma/adapter-pg` | packages/db | pure JS | keep |
+| `esbuild`, `tsx`, `@lingui/*`, `hono`, `zod`, `libopus-wasm`, `pg`… | various | easy (pure JS / arm32 prebuilt / wasm) | keep |
+| `@sentry/node`, `@sentry/react` | logging, web | pure JS | keep (no native) |
+| `playwright-core` | infra/sandboxes/protected-browser | pure JS (browser download skippable) | keep + `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` on device |
+| `dockerode` | infra/sandboxes/supervisor | pure JS (uses Docker socket) | keep (already patched upstream) |
+
+**B. Dev-only at workspace root — skip on device install:**
+
+| Package | Verdict | Plan |
+|---|---|---|
+| `turbo@2.11.14` | no arm32 binary | do not install on Termux (install scope excludes root devDeps) |
+| `@biomejs/biome@2.6.6` | no arm32 binary | same — lint/format only |
+| `vitest`, `typescript`, `tsrs`, `cross-env` | pure JS | harmless |
+
+**C. Out of web scope entirely (do not install on the phone):**
+apps/mobile (expo/react-native ×50), apps/desktop (electron, koffi, electron-builder),
+apps/{cli,www,exact}, @playwright/test, @sentry/cli, electron-updater.
+
+## 3. "99% same" proof method (REA)
+
+1. Baseline: `rea analyze-javascript-application` over upstream-built
+   `apps/web/dist` → complete Evidence bundle + route inventory (in progress).
+2. After swaps: rebuild `apps/web/dist` and run the same analysis.
+3. `rea` comparison views diff the two bundles (modules, routes, facts) — the
+   measured delta is the allowed "1%". Route inventory and module graph must
+   match; only dependency internals of image/FFI may differ.
+4. Runtime parity: REA browser scenario (`inspect-web-page`) against
+   the live app before/after for UI captures.
+
+## 4. Acceptance criteria
+
+- `bash scripts/termux/install.sh` completes on armv8l/32-bit Termux with **no
+  compile step longer than 2 minutes** and no bionic-incompatible prebuilds.
+- `run.sh` boots api :3100 + worker + web :5173; migrations apply via SQL runner.
+- REA comparison: route inventory identical, module-graph delta attributable to
+  the documented swaps only.
+- UI screenshots before/after indistinguishable (existing parity shots in
+  `~/shot-*.png` + Drive as baseline).
