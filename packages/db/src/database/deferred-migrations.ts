@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -157,6 +158,96 @@ async function rollBackLockConflict(migrationUrl: string, migrationsPath: string
   }
 }
 
+/**
+ * `_prisma_migrations` in the exact shape the Prisma schema engine creates, so a database this
+ * runner migrates stays fully compatible with `prisma migrate` on hosts where its engine runs.
+ */
+const PRISMA_MIGRATIONS_DDL = `CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
+    "id"                    VARCHAR(36) NOT NULL PRIMARY KEY,
+    "checksum"              VARCHAR(64) NOT NULL,
+    "finished_at"           TIMESTAMPTZ,
+    "migration_name"        VARCHAR(255) NOT NULL,
+    "logs"                  TEXT,
+    "rolled_back_at"        TIMESTAMPTZ,
+    "started_at"            TIMESTAMPTZ NOT NULL DEFAULT now(),
+    "applied_steps_count"   INTEGER NOT NULL DEFAULT 0
+)`;
+
+/**
+ * Applies the migrations in `migrationsPath` directly over SQL, recording each one in
+ * `_prisma_migrations` with the same checksum Prisma computes (sha256 hex of migration.sql).
+ *
+ * Why this exists: `prisma migrate deploy` drives a native schema-engine binary, and Prisma only
+ * publishes glibc builds of it — 32-bit Android/Termux (bionic) cannot run them. This runner is
+ * bookkeeping-compatible with Prisma, so `prisma migrate` remains usable afterwards on any other
+ * host. Ordinary migrations run in one transaction (matching Prisma); migrations that build
+ * indexes CONCURRENTLY run outside one, in line with the batching above.
+ */
+async function applyMigrationsViaSql(migrationsPath: string, deployUrl: string) {
+  const client = new Client({ connectionString: deployUrl });
+  await client.connect();
+  try {
+    await client.query(PRISMA_MIGRATIONS_DDL);
+    const names = readdirSync(migrationsPath, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+    for (const name of names) {
+      const { rows } = await client.query<{
+        id: string;
+        finished_at: Date | null;
+        rolled_back_at: Date | null;
+      }>(
+        `SELECT id, finished_at, rolled_back_at FROM _prisma_migrations
+         WHERE migration_name = $1
+         ORDER BY (finished_at IS NOT NULL AND rolled_back_at IS NULL) DESC, started_at DESC
+         LIMIT 1`,
+        [name],
+      );
+      const record = rows[0];
+      if (record && record.finished_at !== null && record.rolled_back_at === null) continue;
+      const sql = readFileSync(path.join(migrationsPath, name, "migration.sql"), "utf8");
+      const concurrent = BUILDS_INDEX_CONCURRENTLY.test(sql.replace(SQL_COMMENTS, ""));
+      if (record && record.finished_at === null && record.rolled_back_at === null) {
+        // A crashed earlier attempt. One-transaction migrations left nothing behind and can
+        // simply be retried; CONCURRENTLY ones may have partially applied, so refuse like
+        // Prisma does rather than risk re-running them.
+        if (concurrent)
+          throw new Error(
+            `Migration ${name} was interrupted mid-run; resolve it before retrying (prisma migrate resolve)`,
+          );
+        await client.query(
+          "UPDATE _prisma_migrations SET rolled_back_at = now() WHERE id = $1 AND finished_at IS NULL AND rolled_back_at IS NULL",
+          [record.id],
+        );
+      }
+      const id = randomUUID();
+      const checksum = createHash("sha256").update(sql).digest("hex");
+      await client.query(
+        "INSERT INTO _prisma_migrations (id, checksum, migration_name, started_at, applied_steps_count) VALUES ($1, $2, $3, now(), 0)",
+        [id, checksum, name],
+      );
+      try {
+        if (!concurrent) await client.query("BEGIN");
+        await client.query(sql);
+        if (!concurrent) await client.query("COMMIT");
+        await client.query(
+          "UPDATE _prisma_migrations SET finished_at = now(), applied_steps_count = 1 WHERE id = $1",
+          [id],
+        );
+      } catch (error) {
+        if (!concurrent) await client.query("ROLLBACK").catch(() => undefined);
+        await client
+          .query("UPDATE _prisma_migrations SET logs = $2 WHERE id = $1", [id, String(error)])
+          .catch(() => undefined);
+        throw error;
+      }
+    }
+  } finally {
+    await client.end();
+  }
+}
+
 /** The database package's own Prisma CLI, run by this runtime so no package manager is needed. */
 function prismaCli(dbPackageDir: string) {
   const manifest = createRequire(path.join(dbPackageDir, "package.json")).resolve(
@@ -223,15 +314,29 @@ async function deployBatch(
 ) {
   for (let attempt = 0; ; attempt++) {
     try {
-      execFileSync(process.execPath, [prismaCli(input.dbPackageDir), "migrate", "deploy"], {
-        cwd: input.dbPackageDir,
-        stdio: "inherit",
-        env: {
-          ...process.env,
-          DATABASE_MIGRATION_URL: deployUrl,
-          RAKAZO_MIGRATIONS_PATH: migrationsPath,
-        },
-      });
+      if (process.env.RAKAZO_MIGRATE_VIA_SQL === "1") {
+        await applyMigrationsViaSql(migrationsPath, deployUrl);
+      } else {
+        try {
+          execFileSync(process.execPath, [prismaCli(input.dbPackageDir), "migrate", "deploy"], {
+            cwd: input.dbPackageDir,
+            stdio: "inherit",
+            env: {
+              ...process.env,
+              DATABASE_MIGRATION_URL: deployUrl,
+              RAKAZO_MIGRATIONS_PATH: migrationsPath,
+            },
+          });
+        } catch (prismaError) {
+          // Prisma's schema engine ships only glibc builds; 32-bit Android (Termux/bionic) cannot
+          // run them. Apply the same migrations over SQL with identical _prisma_migrations
+          // bookkeeping instead — `prisma migrate` stays compatible on hosts where it works.
+          process.stderr.write(
+            `prisma migrate deploy failed (${prismaError instanceof Error ? prismaError.message.split("\n")[0] : String(prismaError)}); applying migrations via SQL\n`,
+          );
+          await applyMigrationsViaSql(migrationsPath, deployUrl);
+        }
+      }
       break;
     } catch (error) {
       const delay = (input.lockRetryDelaysMs ?? LOCK_RETRY_DELAYS_MS)[attempt];

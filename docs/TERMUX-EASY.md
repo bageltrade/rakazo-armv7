@@ -6,6 +6,11 @@ heavy source builds, while the web UI stays **99% identical** to upstream
 Anything) toolchain; evidence records (`ev_…`) live in the local
 `rea-evidence/` store and every claim below cites them.
 
+**Status 2026-12-20 — swaps complete:** every hostile package below is swapped
+and verified: `koffi` (lazy win32 loader), `sharp` (`@img/sharp-wasm32`
+fallback), `lightningcss` (`@gjsify/lightningcss-wasm` fallback via patch), and
+`prisma migrate` (built-in SQL runner with Prisma-compatible bookkeeping).
+
 ## 1. Why installs hurt on Termux (REA evidence)
 
 The npm registry ships arm32 binaries for several "native" packages — but they
@@ -31,7 +36,7 @@ Full dump: `rakazo-inventory.txt` (session workspace).
 | `sharp@0.35.6` | apps/api, packages/adapters, packages/ui-tokens | hostile (glibc prebuild, source-build pain) | **swapped** → official `@img/sharp-wasm32@0.35.6` fallback (verified: metadata/rotate/resize/SVG-composite/png/webp/jpeg/raw all pass through the wasm binding). sharp's loader chain hits it automatically once `@img/sharp-linux-arm` fails to dlopen on bionic. No toolchain, no libvips needed |
 | `koffi@3.3.7` | packages/adapters (2 files: `desktop-process-tree.ts`, `desktop-sandbox-win32-path.ts`) | hostile (build dies on bionic) | **swapped** → lazy `createRequire` inside win32-only paths + `optionalDependencies` (merged). Windows/desktop behavior unchanged |
 | `lightningcss@1.33.0` | transitive: `@tailwindcss/node` (eager `require`), `vite@8` (lazy) | hostile (no 32-bit Android prebuild; no wasm on npm) | **swapped** → `patches/lightningcss@1.33.0.patch`: loader falls back to `@gjsify/lightningcss-wasm` when no native binding loads (verified **byte-identical** transform output vs native 1.33.0 on @tailwindcss/node's exact call shape; loader fallback verified with hidden bindings). Native binding still loads first everywhere else |
-| `prisma@7.10.1` + `@prisma/client` (generator `prisma-client`, WASM) | packages/db | mostly easy (TS client + WASM compiler, no query-engine binary) | **keep client**; swap `prisma migrate` → run `prisma/migrations/*.sql` directly via `psql` (migrations are plain SQL) so the schema-engine binary is never needed |
+| `prisma@7.10.1` + `@prisma/client` (generator `prisma-client`, WASM) | packages/db | mostly easy (TS client + WASM compiler, no query-engine binary) | **keep client — DONE**; `prisma migrate` swapped → built-in SQL runner in `packages/db/src/database/deferred-migrations.ts` (`applyMigrationsViaSql`): applies `prisma/migrations/*.sql` in order with `_prisma_migrations` bookkeeping byte-compatible with Prisma (same DDL, sha256 checksums). `deployBatch` tries `prisma migrate deploy` first and falls back to the runner automatically when the schema engine can't run (glibc-only binary → bionic/32-bit Android), or with `RAKAZO_MIGRATE_VIA_SQL=1` forced. Verified on a fresh database: 464/464 migration rows + 187 tables applied via the SQL path, then real `prisma migrate deploy` reports **"No pending migrations to apply."** — full two-way compatibility |
 | `@prisma/adapter-pg` | packages/db | pure JS | keep |
 | `esbuild`, `tsx`, `@lingui/*`, `hono`, `zod`, `libopus-wasm`, `pg`… | various | easy (pure JS / arm32 prebuilt / wasm) | keep |
 | `@sentry/node`, `@sentry/react` | logging, web | pure JS | keep (no native) |
