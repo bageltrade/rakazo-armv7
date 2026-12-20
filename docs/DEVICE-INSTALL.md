@@ -76,6 +76,13 @@ cat ~/rakazo-armv7/.termux-logs/api.log      # API log (worker.log, web.log too)
 - **`File has unexpected size … Mirror sync in progress?`** → a Termux mirror was
   mid-sync; the installer now retries and continues regardless. If it keeps
   happening: `termux-change-repo` and pick a different mirror.
+- **`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH … patchedDependencies`** → the lockfile is
+  written by pnpm 12 (`name@version: hash` entries); pnpm 10 — the only pnpm with
+  a 32-bit build — wants `{hash, path}` entries and refuses `--frozen-lockfile`.
+  The installer now falls back to `--no-frozen-lockfile` automatically (versions
+  stay pinned; only the lockfile format is normalized locally, then the pristine
+  file is restored). If you still see it: `git pull` and re-run
+  `bash scripts/termux/install.sh`.
 - **`Could not download the pnpm … binary … android-arm`** → pnpm 12 publishes
   only 64-bit executables; the installer now falls back to pure-JS `pnpm@10`
   automatically (same lockfile). Manual fix: `npm i -g pnpm@10 --force`, re-run install.

@@ -81,8 +81,9 @@ if command -v corepack >/dev/null 2>&1 \
 else
   # pnpm 12 ships only 64-bit executables (@pnpm/exe.*): no android-arm or
   # linux-arm build exists, so corepack cannot provision it on 32-bit devices.
-  # Fall back to the pure-JS pnpm 10, which reads the same lockfileVersion 9.0
-  # this repo uses (--frozen-lockfile stays exact).
+  # Fall back to the pure-JS pnpm 10. It reads the repo's lockfileVersion 9.0
+  # lockfile, but its --frozen-lockfile rejects pnpm 12's hash-only
+  # patchedDependencies entries — the install step below handles that.
   log "corepack cannot provide $PINNED_PM on $(uname -m); installing pure-JS pnpm 10"
   # --force: evict corepack's pnpm/pnpx shims from $PREFIX/bin if present.
   npm install -g pnpm@10 --force
@@ -98,9 +99,22 @@ pnpm --version
 log "Installing workspace dependencies"
 export npm_config_libvips_prefix="$PREFIX"
 export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-pnpm install --frozen-lockfile \
-  --filter=. --filter="@rakazo/api..." --filter="@rakazo/worker..." \
-  --filter="@rakazo/web..." --filter="@rakazo/sandbox-supervisor..."
+FILTERS=(--filter=. --filter="@rakazo/api..." --filter="@rakazo/worker..."
+  --filter="@rakazo/web..." --filter="@rakazo/sandbox-supervisor...")
+if ! pnpm install --frozen-lockfile "${FILTERS[@]}"; then
+  # pnpm 12 writes patchedDependencies as "name@version: hash"; pnpm 10 expects
+  # {hash, path} objects, so --frozen-lockfile dies with
+  # ERR_PNPM_LOCKFILE_CONFIG_MISMATCH. Proven fallback: re-resolve with
+  # --no-frozen-lockfile — resolution stays pinned by the lockfile and patch
+  # hashes are identical across both versions; only the lockfile dialect is
+  # normalized locally. The pristine lockfile is restored afterwards so the
+  # checkout stays clean for future git pulls.
+  log "frozen install refused (pnpm 10 vs pnpm 12 lockfile dialect); retrying with --no-frozen-lockfile"
+  pnpm install --no-frozen-lockfile "${FILTERS[@]}"
+fi
+if [ -d .git ]; then
+  git checkout -- pnpm-lock.yaml 2>/dev/null || true
+fi
 
 # --- 5. Native source builds for Android (bionic) -----------------------------
 # sharp: no @img/*-android packages exist; build the binding against Termux
