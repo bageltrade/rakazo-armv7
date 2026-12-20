@@ -10,6 +10,9 @@
 
 set -euo pipefail
 
+# pnpm 10 must not try to self-manage the repo-pinned pnpm 12 (no 32-bit build).
+export npm_config_manage_package_manager_versions=false
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 LOG_DIR="$REPO_ROOT/.termux-logs"

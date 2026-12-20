@@ -65,6 +65,12 @@ cat ~/rakazo-armv7/.termux-logs/api.log      # API log (worker.log, web.log too)
 
 ## Troubleshooting
 
+- **`pnpm is running through Node.js … native binary was skipped`** then
+  `Could not download the pnpm … binary … android-arm` → pnpm 10 tried to
+  self-manage the pinned pnpm 12 (no 32-bit build). The installer now disables
+  `manage-package-manager-versions` (env + `~/.npmrc`). Manual fix:
+  `echo 'manage-package-manager-versions=false' >> ~/.npmrc`.
+
 - **`EEXIST … /bin/pnpx`** (npm won't overwrite corepack's shims) →
   `npm i -g pnpm@10 --force`. (Current install.sh does this itself.)
 - **`File has unexpected size … Mirror sync in progress?`** → a Termux mirror was

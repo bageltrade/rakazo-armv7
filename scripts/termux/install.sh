@@ -55,6 +55,14 @@ fi
 
 # --- 3. pnpm (corepack, pinned by packageManager) -----------------------------
 # Node 25+/Termux nodejs no longer bundles corepack, so bootstrap it if missing.
+# pnpm 10's manage-package-manager-versions (on by default) would try to fetch
+# the repo-pinned pnpm 12 at runtime — which has no 32-bit build. Disable it
+# everywhere so pnpm 10 just runs as pnpm 10.
+
+export npm_config_manage_package_manager_versions=false
+if ! grep -qs '^manage-package-manager-versions=' "$HOME/.npmrc" 2>/dev/null; then
+  printf 'manage-package-manager-versions=false\n' >> "$HOME/.npmrc"
+fi
 
 PINNED_PM="$(node -p "require('./package.json').packageManager")"
 log "Activating pnpm (pinned: $PINNED_PM)"
