@@ -228,6 +228,7 @@ patchedDependencies:
   expo-sharing@58.0.24: 4d559596bca9b5e9e62d8144a26bdf6e6f2e2e17c341969313dcd419fdacda37
   expo-speech@58.0.4: 946559d8cae1d53c35a01e9f348e8bbb5664ae68002aa251b43d34f55f997117
   fflate@0.8.3: 714376135bb621edb5604ee53e6831513d435a7f1e01bc481fac77a61ac4e14d
+  lightningcss@1.33.0: 9e4e33421961f0a590d177a1fcb9a7e0d4f67831002664fec77075fd9ce2bb51
   node-gyp@12.4.0: 17ee5d42e7757ef480317d0fac8c5a412a7f2894cb29d586a896bcc43c1fc009
   react-native-enriched-markdown@1.2.0: f1aa6bd5f9f7fab68314713a41b0d7cdd290e225321a55f467037bf0f40f4def
   react-native@0.88.2: 7edf1006eec70cbda875522960ab9fda9b987388900a45e3913062e904efa720
@@ -282,6 +283,9 @@ importers:
       '@hono/node-server':
         specifier: 2.1.12
         version: 2.1.12(hono@4.13.24)
+      '@img/sharp-wasm32':
+        specifier: 0.35.6
+        version: 0.35.6
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.7)
@@ -683,6 +687,9 @@ importers:
       '@better-auth/passkey':
         specifier: 1.7.30
         version: 1.7.30(21f4367b0179a87063e52e41ec863eb6)
+      '@gjsify/lightningcss-wasm':
+        specifier: 0.64.72
+        version: 0.64.72
       '@lingui/babel-plugin-lingui-macro':
         specifier: 6.12.0
         version: 6.12.0(@babel/core@7.29.13(supports-color@8.1.1))
@@ -1085,6 +1092,9 @@ importers:
       '@exedev/sdk':
         specifier: 0.7.0
         version: 0.7.0
+      '@img/sharp-wasm32':
+        specifier: 0.35.6
+        version: 0.35.6
       '@insforge/instabox-sdk':
         specifier: 0.9.0
         version: 0.9.0
@@ -1172,9 +1182,6 @@ importers:
       jsonrepair:
         specifier: 3.15.0
         version: 3.15.0
-      koffi:
-        specifier: 3.3.7
-        version: 3.3.7
       libopus-wasm:
         specifier: 0.5.1
         version: 0.5.1
@@ -1257,6 +1264,10 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.9.1))
+    optionalDependencies:
+      koffi:
+        specifier: 3.3.7
+        version: 3.3.7
 
   packages/auth:
     dependencies:
@@ -1708,6 +1719,9 @@ importers:
 
   packages/ui-tokens:
     devDependencies:
+      '@img/sharp-wasm32':
+        specifier: 0.35.6
+        version: 0.35.6
       sharp:
         specifier: 0.35.6
         version: 0.35.6(@types/node@24.19.2)
@@ -3752,6 +3766,81 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@girs/cairo-1.0@5.6.0':
+    resolution: {integrity: sha512-ezZPwEWFjYULtWvMAkx5KPEyixgU7S2dueznV95mgHjYEQNCo1kLUugFMFD2wpiLc6QLARwEkpinbQD2mDzGbw==}
+
+  '@girs/freetype2-2.0@5.6.0':
+    resolution: {integrity: sha512-HeFTwMgz2Ayhu5VABMqQA8nWFUujdpUDUohrUTEKPTo44Btbbgt9/o77/dWZftbx5zyCkt/4OEPiQbKASHC4Qg==}
+
+  '@girs/gio-2.0@5.4.0':
+    resolution: {integrity: sha512-g7ODsw46o9Svk0Htvyrwv6MSOYmoJZRh8ngcKhXhUkrr7pK9JHUK+DAxJuaadTzKw9Dstlvpk8VyAQcdYjeFXw==}
+
+  '@girs/gio-2.0@5.6.0':
+    resolution: {integrity: sha512-WmAlOC3ywWbPHd1It1JBDmC9xLqwcsLrX30nCMoCn66YgsMS6TBnW/UW/wwErcmjIwdd45dzYYuWfkoUrQ3rQw==}
+
+  '@girs/giounix-2.0@5.4.0':
+    resolution: {integrity: sha512-nHXSwskb5M+kkjXFGwgyGdrxvkefqGsrJkFoufkRMgjuZXuI1fqPJY0nNRBYd99bRYHsjCaFijSPxljXCXadZg==}
+
+  '@girs/gjs@5.4.0':
+    resolution: {integrity: sha512-b2/Gp/Gqf42VXmaFIT3q40Impf0X60N7mDPD8/nVlGBH9T+N53fGgqlefhV/TO8PHHZYKIsK4X8gUhdm4eybFw==}
+
+  '@girs/gjs@5.6.0':
+    resolution: {integrity: sha512-34ca6WPL+5P0SrLiDXSDKxxdf7hO1fqiDcOfIMz+JjEAcifYdTfiilkx1479dFaxRQFfdwHFcM8cxAeoKRBGpQ==}
+
+  '@girs/glib-2.0@5.4.0':
+    resolution: {integrity: sha512-8n+bsqZIAPivdrZrqc1m0IaE5TXOrV3UYigqHh95saJIDRQilzVahx2iJhd9Pp/CAYSYWY7Qgg9h6kV4ymY/Xw==}
+
+  '@girs/glib-2.0@5.6.0':
+    resolution: {integrity: sha512-BLeEi8a6+d1H3ViqfAekKApp2bje35aQuylS23k8jBRXbEjdSBQTjnHooCoH7usiA/Wjwf5jb/Ladb2gpN6EUw==}
+
+  '@girs/gmodule-2.0@5.6.0':
+    resolution: {integrity: sha512-15oQ8Zl8cNZA9pQu8rFsaiX5wO3L/6HVBvWo6NRVMoiteEeKvz8DEIRE1I0+jeoLUSROleW2uzWOwd+nFTbJfA==}
+
+  '@girs/gobject-2.0@5.6.0':
+    resolution: {integrity: sha512-Fpx6bQp+v9+QG2H1VWnCulFqVeI//KMZ2+SITKkGeituBAdkT6GOy71ZnRqS6uxPOsr+fMzL7mb4X2/b5sItCA==}
+
+  '@girs/harfbuzz-0.0@5.6.0':
+    resolution: {integrity: sha512-e4hmcl0bRt+aYk2I7mjxjfH5Uk0HNQz4YFMDeAjAbSH8GDdMU73ZZ7oJnBMuOp2FG0ClJNsmI601I28McwBwCg==}
+
+  '@girs/pango-1.0@5.4.0':
+    resolution: {integrity: sha512-Zw6PL5T0uNJ47l6ViyipzL9hBOqqgnUyHtoGhiR9SxW1WbIitDZHnNppQRmDru1Dxk+ARyGQCfLywA36bZtCIg==}
+
+  '@girs/pangocairo-1.0@5.4.0':
+    resolution: {integrity: sha512-q7RkKr5RkMHFZd6nrvAZnQV8m3mEPUhZuyKpNtMG0MxqiIxO6PXIvHIaPJHP+JGs2SjCfXimvVCwvwPvI3e85A==}
+
+  '@gjsify/buffer@0.64.72':
+    resolution: {integrity: sha512-2mK3+M/FMygn9rXAzTABg1aIJEDodZwqETLdHhX5SncvxMGpCcOA3+sxdgmK9/hxL/GYeKqWWO5rdEPhFx78cQ==}
+
+  '@gjsify/dom-exception@0.64.72':
+    resolution: {integrity: sha512-ZCen73OtISmTYobDukkKisU2madgABej8rH+EhMYM65n8xJGfsFZaynpR/Wx/8Yoayskx3S8gbb6W5oCVUOasg==}
+
+  '@gjsify/events@0.64.72':
+    resolution: {integrity: sha512-J8KLPNsbHkkL6if2kOCWeEM/y1j9AG82i28+ol8XUGQctROL6vUZUGySEl5BMG1o9d5Jdi0JOaJQvoMm6G0c8w==}
+
+  '@gjsify/fs@0.64.72':
+    resolution: {integrity: sha512-2+q9TdSb8TSUPMLTOI0FuepBCCRTv6uXUbDKODohcl1pSmXWblypOOXEfENt7GHHNCwytUE507eqjaZCTsx3KA==}
+
+  '@gjsify/lightningcss-wasm@0.64.72':
+    resolution: {integrity: sha512-uu7YG30kebVD1CmD1iGJCaXflwDdhS+lnDZFjfCHqMSjh+xGCFSugpQDNt1TKPmsHt1C6aqNIFmCFOcNz6G3rA==}
+
+  '@gjsify/path@0.64.72':
+    resolution: {integrity: sha512-JrWlOWdQJU1JM9GNEeOcUZlUziwVLoHCpOF7BcjtfG9v0qiVtRs1/HhSjZjuEhDQatGjlyjgDnX38kHsUkgBEQ==}
+
+  '@gjsify/stream@0.64.72':
+    resolution: {integrity: sha512-IJy8wP9CJ9/oE3yFCXFm3NCbdCRBA3/g5qO0Kgq5eQDLvwS3zoti0JX1Pw41KVwcD7z5i/7rfmSNOhi56CoygQ==}
+
+  '@gjsify/url@0.64.72':
+    resolution: {integrity: sha512-8n+/9WjxoQueePC0DnZ7VkhxXZwHhTfgOfKdrOQf2nUIcsO1YjMAvqR9zr0JqnlAKZPpov1Tr7Rkdyy3CAlzSw==}
+
+  '@gjsify/utils@0.64.72':
+    resolution: {integrity: sha512-NVtHTVd/nzVVMj9gf7eaW8IiTNg/MZsySQEd1EFeqo5eA+w9ch84cFu0f5prEEmhBRuLa+DnTVyepXOuObzteA==}
+
+  '@gjsify/web-streams@0.64.72':
+    resolution: {integrity: sha512-Z1sqpXLuSwjNHyuozWhiEaHqIvU0UQwQYJ5S5HJxHioMlH3RP74jEIy+YX5VQBh2rOqDzFsThghipdNo6uiD3g==}
+
+  '@gjsify/webcrypto@0.64.72':
+    resolution: {integrity: sha512-HTEMolUs1H28t6HfJAotOuQa8t22lnEmF9FbXhbv+OXkDtkwh7o93YqohYbkHto+TgQ1QYN1ZqoPpxOOfhAnJw==}
 
   '@google/genai@3.6.1':
     resolution: {integrity: sha512-DQIkZkl+VoZc+RUSaJ41vRuywjQDpP0t/oUf5/ddQhNW6JsPjVULW2EgHmuJ1mrr6ACtrmUdPlqtNXF1yfKySg==}
@@ -16530,7 +16619,7 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
       hermes-parser: 0.36.1
       jsc-safe-url: 0.2.4
-      lightningcss: 1.33.0
+      lightningcss: 1.33.0(patch_hash=9e4e33421961f0a590d177a1fcb9a7e0d4f67831002664fec77075fd9ce2bb51)
       noxcturnal: 0.2.2
       picomatch: 4.0.7
       postcss: 8.5.34
@@ -16846,6 +16935,163 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@girs/cairo-1.0@5.6.0':
+    dependencies:
+      '@girs/gjs': 5.6.0
+      '@girs/glib-2.0': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/freetype2-2.0@5.6.0':
+    dependencies:
+      '@girs/gjs': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/gio-2.0@5.4.0':
+    dependencies:
+      '@girs/gjs': 5.6.0
+      '@girs/glib-2.0': 5.4.0
+      '@girs/gmodule-2.0': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/gio-2.0@5.6.0':
+    dependencies:
+      '@girs/gjs': 5.6.0
+      '@girs/glib-2.0': 5.6.0
+      '@girs/gmodule-2.0': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/giounix-2.0@5.4.0':
+    dependencies:
+      '@girs/gio-2.0': 5.4.0
+      '@girs/gjs': 5.6.0
+      '@girs/glib-2.0': 5.4.0
+      '@girs/gmodule-2.0': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/gjs@5.4.0':
+    dependencies:
+      '@girs/cairo-1.0': 5.6.0
+      '@girs/gio-2.0': 5.4.0
+      '@girs/glib-2.0': 5.4.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/gjs@5.6.0':
+    dependencies:
+      '@girs/cairo-1.0': 5.6.0
+      '@girs/gio-2.0': 5.6.0
+      '@girs/glib-2.0': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/glib-2.0@5.4.0':
+    dependencies:
+      '@girs/gjs': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/glib-2.0@5.6.0':
+    dependencies:
+      '@girs/gjs': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/gmodule-2.0@5.6.0':
+    dependencies:
+      '@girs/gjs': 5.6.0
+      '@girs/glib-2.0': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/gobject-2.0@5.6.0':
+    dependencies:
+      '@girs/gjs': 5.6.0
+      '@girs/glib-2.0': 5.6.0
+
+  '@girs/harfbuzz-0.0@5.6.0':
+    dependencies:
+      '@girs/freetype2-2.0': 5.6.0
+      '@girs/gjs': 5.6.0
+      '@girs/glib-2.0': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+
+  '@girs/pango-1.0@5.4.0':
+    dependencies:
+      '@girs/cairo-1.0': 5.6.0
+      '@girs/freetype2-2.0': 5.6.0
+      '@girs/gio-2.0': 5.4.0
+      '@girs/gjs': 5.4.0
+      '@girs/glib-2.0': 5.4.0
+      '@girs/gmodule-2.0': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+      '@girs/harfbuzz-0.0': 5.6.0
+
+  '@girs/pangocairo-1.0@5.4.0':
+    dependencies:
+      '@girs/cairo-1.0': 5.6.0
+      '@girs/freetype2-2.0': 5.6.0
+      '@girs/gio-2.0': 5.4.0
+      '@girs/gjs': 5.4.0
+      '@girs/glib-2.0': 5.4.0
+      '@girs/gmodule-2.0': 5.6.0
+      '@girs/gobject-2.0': 5.6.0
+      '@girs/harfbuzz-0.0': 5.6.0
+      '@girs/pango-1.0': 5.4.0
+
+  '@gjsify/buffer@0.64.72':
+    dependencies:
+      '@gjsify/utils': 0.64.72
+
+  '@gjsify/dom-exception@0.64.72': {}
+
+  '@gjsify/events@0.64.72':
+    dependencies:
+      '@gjsify/utils': 0.64.72
+
+  '@gjsify/fs@0.64.72':
+    dependencies:
+      '@girs/gio-2.0': 5.4.0
+      '@girs/giounix-2.0': 5.4.0
+      '@girs/glib-2.0': 5.4.0
+      '@gjsify/buffer': 0.64.72
+      '@gjsify/events': 0.64.72
+      '@gjsify/stream': 0.64.72
+      '@gjsify/url': 0.64.72
+      '@gjsify/utils': 0.64.72
+
+  '@gjsify/lightningcss-wasm@0.64.72':
+    dependencies:
+      '@gjsify/fs': 0.64.72
+      '@gjsify/webcrypto': 0.64.72
+
+  '@gjsify/path@0.64.72':
+    dependencies:
+      '@gjsify/utils': 0.64.72
+
+  '@gjsify/stream@0.64.72':
+    dependencies:
+      '@gjsify/events': 0.64.72
+      '@gjsify/utils': 0.64.72
+      '@gjsify/web-streams': 0.64.72
+
+  '@gjsify/url@0.64.72':
+    dependencies:
+      '@girs/glib-2.0': 5.4.0
+      '@gjsify/path': 0.64.72
+      '@gjsify/utils': 0.64.72
+
+  '@gjsify/utils@0.64.72':
+    dependencies:
+      '@girs/gio-2.0': 5.4.0
+      '@girs/giounix-2.0': 5.4.0
+      '@girs/gjs': 5.4.0
+      '@girs/glib-2.0': 5.4.0
+      '@girs/pango-1.0': 5.4.0
+      '@girs/pangocairo-1.0': 5.4.0
+
+  '@gjsify/web-streams@0.64.72':
+    dependencies:
+      '@gjsify/utils': 0.64.72
+
+  '@gjsify/webcrypto@0.64.72':
+    dependencies:
+      '@gjsify/dom-exception': 0.64.72
+
   '@google/genai@3.6.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.7))(supports-color@8.1.1)':
     dependencies:
       google-auth-library: 10.9.1(supports-color@8.1.1)
@@ -17012,7 +17258,6 @@ snapshots:
   '@img/sharp-wasm32@0.35.6':
     dependencies:
       '@emnapi/runtime': 1.11.3
-    optional: true
 
   '@img/sharp-webcontainers-wasm32@0.35.6':
     dependencies:
@@ -19756,7 +20001,7 @@ snapshots:
       '@jridgewell/remapping': 2.3.5
       enhanced-resolve: 5.24.5
       jiti: 2.7.0
-      lightningcss: 1.33.0
+      lightningcss: 1.33.0(patch_hash=9e4e33421961f0a590d177a1fcb9a7e0d4f67831002664fec77075fd9ce2bb51)
       magic-string: 1.4.3
       source-map-js: 1.2.2
       tailwindcss: 4.3.5
@@ -24246,7 +24491,7 @@ snapshots:
   lightningcss-win32-x64-msvc@1.33.0:
     optional: true
 
-  lightningcss@1.33.0:
+  lightningcss@1.33.0(patch_hash=9e4e33421961f0a590d177a1fcb9a7e0d4f67831002664fec77075fd9ce2bb51):
     dependencies:
       detect-libc: 2.1.2
     optionalDependencies:
@@ -27867,7 +28112,7 @@ snapshots:
 
   vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:
-      lightningcss: 1.33.0
+      lightningcss: 1.33.0(patch_hash=9e4e33421961f0a590d177a1fcb9a7e0d4f67831002664fec77075fd9ce2bb51)
       picomatch: 4.0.7
       postcss: 8.5.34
       rolldown: 1.2.19

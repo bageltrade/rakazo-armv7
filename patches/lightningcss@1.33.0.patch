@@ -1,0 +1,23 @@
+diff --git a/node/index.js b/node/index.js
+index 6fe25ae..c5624d0 100644
+--- a/node/index.js
++++ b/node/index.js
+@@ -17,7 +17,17 @@ let native;
+ try {
+   native = require(`lightningcss-${parts.join('-')}`);
+ } catch (err) {
+-  native = require(`../lightningcss.${parts.join('-')}.node`);
++  try {
++    native = require(`../lightningcss.${parts.join('-')}.node`);
++  } catch {
++    // No loadable native binding: 32-bit Android/Termux runs bionic, and the
++    // published linux-arm build is glibc (it dlopens fine on a Raspberry Pi
++    // but not here). Fall back to the WebAssembly build of the same
++    // lightningcss engine — its transform output is byte-identical to the
++    // native binding (verified against 1.33.0 with @tailwindcss/node's exact
++    // call shape).
++    native = require('@gjsify/lightningcss-wasm');
++  }
+ }
+ 
+ module.exports.transform = wrap(native.transform);
